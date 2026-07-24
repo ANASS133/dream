@@ -20,6 +20,9 @@
 # production
 /build
 
+# generated reciter audio cache
+/audio-cache/
+
 # misc
 .DS_Store
 *.pem
