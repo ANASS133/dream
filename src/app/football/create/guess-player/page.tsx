@@ -1,0 +1,2 @@
+import { GuessPlayerEditor } from "@/components/football/guess-player-editor";
+export default function Page() { return <div className="space-y-7"><header><p className="text-xs font-black uppercase tracking-[.26em] text-lime-300">Interactive format</p><h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">Guess the Player</h1><p className="mt-3 max-w-2xl text-slate-400">Build the clues, hide the identity, run the countdown, and reveal the player.</p></header><GuessPlayerEditor /></div>; }

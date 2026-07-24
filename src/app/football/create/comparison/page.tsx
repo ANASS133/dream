@@ -1,0 +1,2 @@
+import { ComparisonEditor } from "@/components/football/comparison-editor";
+export default function Page() { return <div className="space-y-7"><header><p className="text-xs font-black uppercase tracking-[.26em] text-lime-300">Head-to-head format</p><h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">Player Comparison</h1><p className="mt-3 max-w-2xl text-slate-400">Build a fair, animated stat battle between exactly two players.</p></header><ComparisonEditor /></div>; }

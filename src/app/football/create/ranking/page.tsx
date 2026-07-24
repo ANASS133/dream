@@ -1,0 +1,2 @@
+import { RankingEditor } from "@/components/football/ranking-editor";
+export default function Page() { return <div className="space-y-7"><header><p className="text-xs font-black uppercase tracking-[.26em] text-lime-300">Countdown format</p><h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-5xl">Top 3 / Top 5</h1><p className="mt-3 max-w-2xl text-slate-400">Rank players, teams, talents, goals, or transfers from the lowest position to number one.</p></header><RankingEditor /></div>; }

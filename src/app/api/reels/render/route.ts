@@ -18,7 +18,6 @@ import {
 } from "@/lib/reciters";
 import {
   buildCoverFilters,
-  buildCaptionBackdropFilter,
   fitCaptionLayout,
   type TextPosition,
 } from "@/lib/caption-layout";
@@ -57,7 +56,9 @@ type RenderRequest = {
   translationLanguage?: string;
   textPosition?: TextPosition;
   templateId?: string;
-  wordHighlighting?: boolean;
+  textShadow?: boolean;
+  overlayOpacity?: number;
+  accentColor?: string;
   ayahs: RenderAyah[];
 };
 
@@ -313,6 +314,9 @@ export async function POST(request: Request) {
       ? Number(body.arabicFontSize)
       : 60;
     const template = getVisualTemplate(body.templateId);
+    const overlayOpacity = Number.isFinite(body.overlayOpacity)
+      ? Math.min(0.8, Math.max(0, Number(body.overlayOpacity)))
+      : template.opacity;
 
     if (!body.backgroundUrl) {
       return Response.json({ error: "Background video is required." }, { status: 400 });
@@ -484,7 +488,7 @@ export async function POST(request: Request) {
       surahName,
       showTranslation,
       textPosition,
-      body.wordHighlighting === true,
+      { textShadow: body.textShadow !== false, accentColor: body.accentColor ?? template.accent },
     );
     await writeFile(subtitlePath, assContent, "utf8");
 
@@ -502,21 +506,21 @@ export async function POST(request: Request) {
       combinedAudioPath,
     ]);
 
-    const outputWidth = renderMode === "preview" ? 360 : 1080;
-    const outputHeight = renderMode === "preview" ? 640 : 1920;
-    const outputDuration =
-      renderMode === "preview" ? Math.min(timelineCursor, 15) : timelineCursor;
+    const outputWidth = renderMode === "preview" ? 540 : 1080;
+    const outputHeight = renderMode === "preview" ? 960 : 1920;
+    // Preview uses a smaller frame and faster encoding, but must preserve the
+    // complete Ayah timeline so every selected Ayah can be reviewed.
+    const outputDuration = timelineCursor;
     const filters = [
       ...buildCoverFilters(outputWidth, outputHeight),
       "format=yuv420p",
-      `drawbox=x=0:y=0:w=iw:h=ih:color=${template.overlay}@${template.opacity}:t=fill`,
-      buildCaptionBackdropFilter(textPosition),
+      `drawbox=x=0:y=0:w=iw:h=ih:color=${template.overlay}@${overlayOpacity}:t=fill`,
       `ass='${escapeFilterPath(subtitlePath)}'${
         process.platform === "win32"
           ? `:fontsdir='${escapeFilterPath(path.join(/* turbopackIgnore: true */ process.cwd(), "public", "fonts"))}'`
           : ""
       }`,
-    ].join(",");
+    ].filter((filter): filter is string => Boolean(filter)).join(",");
 
     await runFFmpeg([
       "-y",
@@ -535,13 +539,17 @@ export async function POST(request: Request) {
       "-c:v",
       "libx264",
       "-preset",
-      renderMode === "preview" ? "ultrafast" : "medium",
+      renderMode === "preview" ? "medium" : "slow",
       "-crf",
-      renderMode === "preview" ? "28" : "20",
+      renderMode === "preview" ? "21" : "16",
+      "-profile:v",
+      "high",
+      "-level:v",
+      "4.2",
       "-c:a",
       "aac",
       "-b:a",
-      "192k",
+      renderMode === "preview" ? "192k" : "256k",
       "-t",
       outputDuration.toFixed(6),
       "-shortest",

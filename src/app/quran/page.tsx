@@ -1,5 +1,3 @@
-import { redirect } from "next/navigation";
-
 const statistics = [
   { label: "Generated Reels", value: "0", description: "Total rendered videos" },
   { label: "Scheduled", value: "0", description: "Waiting for publication" },

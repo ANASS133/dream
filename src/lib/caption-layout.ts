@@ -17,6 +17,7 @@ export const SAFE_HORIZONTAL_MARGIN = 96;
 export const MAX_TEXT_WIDTH = VIDEO_WIDTH - SAFE_HORIZONTAL_MARGIN * 2;
 export const MAX_CAPTION_HEIGHT = 1300;
 export const MIN_ARABIC_FONT_SIZE = 36;
+export const MAX_ARABIC_FONT_SIZE = 150;
 
 const COMBINING_MARK = /\p{Mark}/u;
 
@@ -80,7 +81,7 @@ export function fitCaptionLayout(
   requestedArabicFontSize: number,
   showTranslation: boolean,
 ): CaptionLayout {
-  const requestedSize = Math.min(Math.max(Math.round(requestedArabicFontSize), MIN_ARABIC_FONT_SIZE), 80);
+  const requestedSize = Math.min(Math.max(Math.round(requestedArabicFontSize), MIN_ARABIC_FONT_SIZE), MAX_ARABIC_FONT_SIZE);
 
   for (let arabicFontSize = requestedSize; arabicFontSize >= MIN_ARABIC_FONT_SIZE; arabicFontSize -= 2) {
     const translationFontSize = Math.max(20, Math.min(34, Math.round(arabicFontSize * 0.5)));
@@ -126,13 +127,9 @@ export function getAssAlignment(position: TextPosition) {
 
 export function buildCoverFilters(width: number, height: number) {
   return [
-    `scale=${width}:${height}:force_original_aspect_ratio=increase:force_divisible_by=2`,
+    `scale=${width}:${height}:force_original_aspect_ratio=increase:force_divisible_by=2:flags=lanczos`,
     `crop=${width}:${height}:(iw-${width})/2:(ih-${height})/2`,
     "setsar=1",
   ];
 }
 
-export function buildCaptionBackdropFilter(position: TextPosition) {
-  const top = position === "top" ? 0.07 : position === "bottom" ? 0.27 : 0.17;
-  return `drawbox=x=iw*0.04:y=ih*${top}:w=iw*0.92:h=ih*0.66:color=black@0.24:t=fill`;
-}

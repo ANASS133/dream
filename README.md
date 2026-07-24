@@ -1,5 +1,15 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Connect Football Studio to YouTube
+
+1. Enable the YouTube Data API v3 in Google Cloud.
+2. Create an OAuth client with application type **Web application**.
+3. Add `http://localhost:3000/api/youtube/oauth/callback` as an authorized redirect URI. Use the equivalent HTTPS URL in production.
+4. Copy `.env.example` values into `.env` and set `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, and `NEXT_PUBLIC_APP_URL`.
+5. Open Football Studio → Settings → Connect YouTube.
+
+The initial connection requests read-only YouTube access. OAuth tokens are encrypted into an HTTP-only, SameSite cookie and are never exposed to client JavaScript.
+
 ## Getting Started
 
 First, run the development server:

@@ -128,14 +128,16 @@ export async function POST(request: Request) {
         .input(tempAudioPath!)
         .outputOptions([
           "-c:v libx264",
-          "-preset ultrafast",
-          "-crf 24",
+          "-preset slow",
+          "-crf 16",
+          "-profile:v high",
+          "-level:v 4.2",
           "-c:a aac",
-          "-b:a 128k",
+          "-b:a 256k",
           "-map 0:v:0",
           "-map 1:a:0",
           "-shortest",
-          "-vf scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+          "-vf scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920",
         ])
         .output(outputPath);
 

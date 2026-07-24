@@ -32,7 +32,7 @@ import {
 import type { TextPosition } from "@/lib/caption-layout";
 import { analyzeAyahTheme } from "@/lib/ayah-themes";
 import { createPublishingKit } from "@/lib/reel-metadata";
-import { VISUAL_TEMPLATES, type VisualTemplateId } from "@/lib/visual-templates";
+import { getVisualTemplate, VISUAL_TEMPLATES, type VisualTemplateId } from "@/lib/visual-templates";
 
 const RECITER_STORAGE_KEY = "quran-platform:reciter-id";
 
@@ -63,7 +63,9 @@ function CreateReelContent() {
     useState<TranslationLanguage>("en");
   const [textPosition, setTextPosition] = useState<TextPosition>("center");
   const [templateId, setTemplateId] = useState<VisualTemplateId>("cinematic-nature");
-  const [wordHighlighting, setWordHighlighting] = useState(false);
+  const [textShadow, setTextShadow] = useState(true);
+  const [overlayOpacity, setOverlayOpacity] = useState(0.28);
+  const [accentColor, setAccentColor] = useState("#6ee7b7");
   const [showPublishingKit, setShowPublishingKit] = useState(false);
 
   const [selectedBackground, setSelectedBackground] =
@@ -289,6 +291,14 @@ function CreateReelContent() {
     () => analyzeAyahTheme(selectedAyahs.map((ayah) => ayah.englishText).join(" ")),
     [selectedAyahs],
   );
+  const selectedTemplate = getVisualTemplate(templateId);
+
+  function handleTemplateChange(nextTemplateId: VisualTemplateId) {
+    const template = getVisualTemplate(nextTemplateId);
+    setTemplateId(nextTemplateId);
+    setOverlayOpacity(template.opacity);
+    setAccentColor(template.accent);
+  }
   const publishingKit = surahDetails && fromAyah && toAyah ? createPublishingKit({
     surahName: surahDetails.englishName,
     fromAyah,
@@ -354,7 +364,9 @@ function CreateReelContent() {
           translationLanguage,
           textPosition,
           templateId,
-          wordHighlighting,
+          textShadow,
+          overlayOpacity,
+          accentColor,
           ayahs: ayahsToRender,
         }),
       });
@@ -441,15 +453,22 @@ function CreateReelContent() {
             <div className="mt-6 space-y-6">
               <div>
                 <label htmlFor="template" className="mb-2 block text-sm font-medium text-slate-300">Visual template</label>
-                <select id="template" value={templateId} onChange={(event) => setTemplateId(event.target.value as VisualTemplateId)} className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-white [&>option]:bg-[#0f141f]">
+                <select id="template" value={templateId} onChange={(event) => handleTemplateChange(event.target.value as VisualTemplateId)} className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 text-white [&>option]:bg-[#0f141f]">
                   {VISUAL_TEMPLATES.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
                 </select>
               </div>
 
-              <label className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3.5">
-                <span><span className="block text-sm font-medium text-slate-300">Word-by-word highlight</span><span className="mt-1 block text-xs text-slate-500">Estimated karaoke timing; exact word data can be connected later.</span></span>
-                <input type="checkbox" checked={wordHighlighting} onChange={(event) => setWordHighlighting(event.target.checked)} className="h-4 w-4 accent-emerald-500" />
-              </label>
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="mb-4 text-sm font-semibold text-white">Fine-tune the look</p>
+                <div className="space-y-4">
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-sm"><label htmlFor="overlayOpacity" className="text-slate-300">Background darkness</label><span className="font-semibold text-emerald-400">{Math.round(overlayOpacity * 100)}%</span></div>
+                    <input id="overlayOpacity" type="range" min="0" max="0.8" step="0.05" value={overlayOpacity} onChange={(event) => setOverlayOpacity(Number(event.target.value))} className="w-full accent-emerald-500" />
+                  </div>
+                  <div><label htmlFor="accentColor" className="mb-2 block text-sm text-slate-300">Accent color</label><select id="accentColor" value={accentColor} onChange={(event) => setAccentColor(event.target.value)} className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white [&>option]:bg-[#0f141f]"><option value="#6ee7b7">Emerald</option><option value="#f5c451">Warm gold</option><option value="#c4b5fd">Lavender</option><option value="#67e8f9">Cyan</option><option value="#f8fafc">Pearl white</option><option value="#fbcfe8">Rose</option></select></div>
+                  <label className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-3"><span><span className="block text-sm text-slate-300">Text outline</span><span className="text-xs text-slate-500">Adds even contrast on every side of the text.</span></span><input type="checkbox" checked={textShadow} onChange={(event) => setTextShadow(event.target.checked)} className="h-4 w-4 accent-emerald-500" /></label>
+                </div>
+              </div>
 
               <div>
                 <label
@@ -577,7 +596,7 @@ function CreateReelContent() {
                   id="arabicFontSize"
                   type="range"
                   min="36"
-                  max="80"
+                  max="150"
                   step="2"
                   value={arabicFontSize}
                   onChange={(event) =>
@@ -698,7 +717,7 @@ function CreateReelContent() {
                 <div className="absolute inset-0 bg-gradient-to-b from-[#050505] via-[#0f141f] to-emerald-950/60" />
               )}
 
-              {!previewResult ? <div className="absolute inset-0 bg-black/45" /> : null}
+              {!previewResult ? <div className="absolute inset-0" style={{ backgroundColor: selectedTemplate.overlay, opacity: overlayOpacity }} /> : null}
 
               {!previewResult ? (
               <div className="relative z-10 flex h-full flex-col p-0 text-white">
@@ -711,25 +730,26 @@ function CreateReelContent() {
                           ? "justify-end pb-20"
                           : "justify-center pb-12"
                     }`}>
-                      <div className="flex w-full max-w-[85%] flex-col items-center justify-center gap-4 font-sans">
+                      <div className="flex w-full max-w-[85%] flex-col items-center justify-center gap-4 px-4 py-5 font-sans">
                         <p
                           dir="rtl"
                           lang="ar"
                           style={{
                             fontSize: `${Math.max(14, Math.round(arabicFontSize / 3.4))}px`,
+                            textShadow: textShadow ? "-1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000, 0 0 4px #000" : undefined,
                           }}
-                          className="max-w-full whitespace-normal break-words text-center leading-[1.6] font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,1)]"
+                          className="max-w-full whitespace-normal break-words text-center leading-[1.6] font-bold text-white"
                         >
                           {previewAyah.arabicText}
                         </p>
 
                         {showTranslation ? (
-                          <p className="max-w-full whitespace-normal break-words text-center text-[11px] leading-snug text-white font-normal drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
+                          <p className="max-w-full whitespace-normal break-words text-center text-[11px] leading-snug text-white font-normal" style={{ textShadow: textShadow ? "-1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000" : undefined }}>
                             {previewAyah.englishText}
                           </p>
                         ) : null}
 
-                        <p className="text-center text-[10.5px] text-emerald-300 drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
+                        <p className="text-center text-[10.5px]" style={{ color: accentColor, textShadow: textShadow ? "-1px -1px 2px #000, 1px -1px 2px #000, -1px 1px 2px #000, 1px 1px 2px #000" : undefined }}>
                           {surahDetails.englishName} · Ayah {previewAyah.numberInSurah}
                         </p>
                       </div>

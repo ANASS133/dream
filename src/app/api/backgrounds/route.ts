@@ -83,16 +83,33 @@ const FALLBACK_VIDEOS = [
   },
 ];
 
-function chooseBestPortraitFile(files: PexelsVideoFile[]) {
+export function chooseBestPortraitFile(files: PexelsVideoFile[]) {
   const portraitFiles = files
     .filter(
       (file) =>
         file.file_type === "video/mp4" &&
-        file.height > file.width,
+        file.height > file.width &&
+        file.width > 0 &&
+        file.height > 0,
     )
     .sort((first, second) => {
       const targetWidth = 1080;
       const targetHeight = 1920;
+      const firstNeedsUpscaling =
+        first.width < targetWidth || first.height < targetHeight;
+      const secondNeedsUpscaling =
+        second.width < targetWidth || second.height < targetHeight;
+
+      // A native-size source is much sharper than enlarging a smaller file,
+      // even when the smaller dimensions happen to be numerically "closer".
+      if (firstNeedsUpscaling !== secondNeedsUpscaling) {
+        return firstNeedsUpscaling ? 1 : -1;
+      }
+
+      if (firstNeedsUpscaling && secondNeedsUpscaling) {
+        return second.width * second.height - first.width * first.height;
+      }
+
       const firstDistance =
         Math.abs(first.width - targetWidth) +
         Math.abs(first.height - targetHeight);
@@ -137,7 +154,7 @@ export async function GET(request: Request) {
     const params = new URLSearchParams({
       query,
       orientation: "portrait",
-      size: "medium",
+      size: "large",
       locale: "en-US",
       per_page: "12",
       page: String(page),
